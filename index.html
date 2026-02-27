@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>法语闪卡 - 职业</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f0f4f8;
+            color: #2d3748;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 25px;
+            color: #2b6cb0;
+            font-size: 24px;
+        }
+
+        .controls {
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: #4299e1;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #3182ce;
+        }
+
+        .btn-secondary {
+            background-color: #718096;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #4a5568;
+        }
+
+        .flashcards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px 20px;
+            margin-bottom: 30px;
+        }
+
+        .flashcard-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .flashcard-container {
+            perspective: 1000px;
+            height: 250px;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s ease;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard.known {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            font-size: 18px;
+        }
+
+        .front {
+            background-color: white;
+            color: #2b6cb0;
+            font-weight: bold;
+        }
+
+        .back {
+            background-color: #2b6cb0;
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .card-label {
+            font-size: 14px;
+            margin-bottom: 10px;
+            opacity: 0.7;
+        }
+
+        .progress {
+            margin-bottom: 20px;
+            font-size: 18px;
+            color: #4a5568;
+        }
+
+        .card-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 0 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 14px;
+            flex: 1;
+            max-width: 120px;
+        }
+
+        .btn-success {
+            background-color: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #38a169;
+        }
+
+        .btn-danger {
+            background-color: #e53e3e;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c53030;
+        }
+
+        .empty-state {
+            font-size: 20px;
+            color: #718096;
+            padding: 50px;
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>法语闪卡：职业</h1>
+        
+        <div class="controls">
+            <button class="btn btn-primary" id="shuffleBtn">打乱顺序</button>
+            <button class="btn btn-secondary" id="resetBtn">重置所有卡片</button>
+            <button class="btn btn-primary" id="flipAllBtn">全部翻面</button>
+        </div>
+
+        <div class="progress" id="progress">进度：42 / 42（已记住：0）</div>
+
+        <div class="flashcards-grid" id="flashcardsGrid">
+        </div>
+    </div>
+
+    <script>
+        const vocabulary = [
+            { french: "une entreprise", chinese: "企业、公司" },
+            { french: "un(e) secrétaire", chinese: "秘书" },
+            { french: "un(e) comptable", chinese: "会计" },
+            { french: "un(e) commercial(e)", chinese: "销售人员；商务人员" },
+            { french: "un(e) technicien(ne)", chinese: "技术员" },
+            { french: "un(e) informaticien(ne)", chinese: "计算机工程师；信息工程师" },
+            { french: "chef", chinese: "领导；老板；主管" },
+            { french: "architecte", chinese: "建筑师" },
+            { french: "plombier", chinese: "水管工；水暖工" },
+            { french: "électricien", chinese: "电工" },
+            { french: "un(e) gardien(ne)", chinese: "看门人；守卫" },
+            { french: "un(e) avocat(e)", chinese: "律师" },
+            { french: "accusé", chinese: "被告" },
+            { french: "tribunal", chinese: "法庭；法院" },
+            { french: "journaliste", chinese: "记者" },
+            { french: "instituteur / institutrice", chinese: "小学教师（男/女）" },
+            { french: "professeur", chinese: "教师；教授" },
+            { french: "médecin", chinese: "医生；医师" },
+            { french: "infirmières", chinese: "护士（复数）" },
+            { french: "un(e) patient(e)", chinese: "病人" },
+            { french: "chirurgien", chinese: "外科医生" },
+            { french: "serveur / serveuse", chinese: "服务员（男/女）" },
+            { french: "un(e) client(e)", chinese: "顾客；客户" },
+            { french: "acteur / actrice", chinese: "演员（男/女）" },
+            { french: "chanteur / chanteuse", chinese: "歌手（男/女）" },
+            { french: "pilote", chinese: "飞行员" },
+            { french: "hôtesse de l'air", chinese: "空姐；空中乘务员" },
+            { french: "mécanicien", chinese: "机械师；机修工" },
+            { french: "chauffeur", chinese: "司机；驾驶员" },
+            { french: "un(e) commerçant(e)", chinese: "商人" },
+            { french: "vendeur / vendeuse", chinese: "售货员；营业员（男/女）" },
+            { french: "le chômeur / la chômeuse", chinese: "失业者" },
+            { french: "être au chômage", chinese: "处于失业状态" },
+            { french: "perdre son travail", chinese: "失去工作" },
+            { french: "chercher un nouvel emploi", chinese: "寻找新工作" },
+            { french: "le stagiaire", chinese: "实习生" },
+            { french: "faire un stage", chinese: "进行实习" },
+            { french: "avoir une expérience professionnelle", chinese: "拥有工作经验" },
+            { french: "un bureau d'assurances", chinese: "保险公司" },
+            { french: "retraité(e)", chinese: "退休者" },
+            { french: "être en retraite", chinese: "处于退休状态" },
+            { french: "arrêter de travailler", chinese: "停止工作" }
+        ];
+
+        let allCards = [...vocabulary];
+        let knownCardsCount = 0;
+        const flashcardsGrid = document.getElementById('flashcardsGrid');
+        const progressText = document.getElementById('progress');
+
+        function initCards() {
+            knownCardsCount = 0;
+            flashcardsGrid.innerHTML = '';
+            
+            allCards.forEach((card, index) => {
+                const cardWrapper = document.createElement('div');
+                cardWrapper.className = 'flashcard-wrapper';
+                cardWrapper.dataset.index = index;
+
+                cardWrapper.innerHTML = `
+                    <div class="flashcard-container">
+                        <div class="flashcard" id="flashcard-${index}">
+                            <div class="card-face front">
+                                <span class="card-label">法语</span>
+                                <div class="french-word">${card.french}</div>
+                            </div>
+                            <div class="card-face back">
+                                <span class="card-label">中文</span>
+                                <div class="chinese-meaning">${card.chinese}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn btn-sm btn-success known-btn">记住了</button>
+                        <button class="btn btn-sm btn-danger flip-btn">翻面</button>
+                    </div>
+                `;
+
+                flashcardsGrid.appendChild(cardWrapper);
+
+                const flashcard = document.getElementById(`flashcard-${index}`);
+                const knownBtn = cardWrapper.querySelector('.known-btn');
+                const flipBtn = cardWrapper.querySelector('.flip-btn');
+
+                flashcard.addEventListener('click', () => {
+                    flashcard.classList.toggle('flipped');
+                });
+
+                flipBtn.addEventListener('click', () => {
+                    flashcard.classList.toggle('flipped');
+                });
+
+                knownBtn.addEventListener('click', () => {
+                    flashcard.classList.add('known');
+                    knownCardsCount++;
+                    updateProgress();
+                });
+            });
+
+            updateProgress();
+        }
+
+        function flipAllCards() {
+            const allFlashcards = document.querySelectorAll('.flashcard');
+            allFlashcards.forEach(card => {
+                card.classList.toggle('flipped');
+            });
+        }
+
+        function updateProgress() {
+            const total = allCards.length;
+            progressText.textContent = `进度：${total - knownCardsCount} / ${total}（已记住：${knownCardsCount}）`;
+            
+            if (knownCardsCount === total) {
+                flashcardsGrid.innerHTML = '<div class="empty-state">🎉 恭喜！所有单词已掌握！</div>';
+            }
+        }
+
+        function shuffleArray(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCards();
+
+            document.getElementById('shuffleBtn').addEventListener('click', () => {
+                allCards = shuffleArray(allCards);
+                initCards();
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                allCards = [...vocabulary];
+                initCards();
+            });
+
+            document.getElementById('flipAllBtn').addEventListener('click', flipAllCards);
+        });
+    </script>
+</body>
+</html>
